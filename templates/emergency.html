@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Emergency — RaktSetu</title>
+<link rel="stylesheet" href="/static/css/glass.css"/>
+<style>
+.mode-tabs{display:flex;gap:8px;margin-bottom:20px}
+.tab{padding:9px 20px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;font-family:'Poppins',sans-serif;transition:all 0.2s;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--txt2);backdrop-filter:blur(12px)}
+.tab.r{border-color:rgba(230,57,70,0.5);background:rgba(230,57,70,0.15);color:#FF7A85}
+.tab.g{border-color:rgba(245,158,11,0.5);background:rgba(245,158,11,0.12);color:#F59E0B}
+.golden-timer{font-family:'JetBrains Mono',monospace;font-size:52px;color:#F59E0B;text-align:center;letter-spacing:4px;line-height:1;text-shadow:0 0 30px rgba(245,158,11,0.5)}
+.golden-lbl{font-size:10px;color:rgba(245,158,11,0.6);text-align:center;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.bcast-result{display:none;background:var(--glass-bg);backdrop-filter:blur(20px);border:1px solid rgba(34,197,94,0.4);border-radius:var(--radius-lg);padding:22px;text-align:center;animation:pop .4s cubic-bezier(.34,1.56,.64,1) both;box-shadow:0 0 40px rgba(34,197,94,0.1)}
+.bcast-result.gold{border-color:rgba(245,158,11,0.5);box-shadow:0 0 40px rgba(245,158,11,0.12)}
+.big-count{font-family:'Poppins',sans-serif;font-size:72px;font-weight:900;color:#22C55E;line-height:1;letter-spacing:-3px;text-shadow:0 0 30px rgba(34,197,94,0.4)}
+.big-count.g{color:#F59E0B;text-shadow:0 0 30px rgba(245,158,11,0.4)}
+.td-row{display:flex;gap:10px;align-items:center;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:10px;padding:10px 13px;margin-bottom:6px;text-align:left;backdrop-filter:blur(8px)}
+.td-rank{font-family:'Poppins',sans-serif;font-size:22px;font-weight:900;color:var(--red2);min-width:26px;line-height:1}
+.td-rank.g{color:#F59E0B}
+.td-name{font-size:13px;font-weight:700;color:var(--txt)}
+.td-sub{font-size:11.5px;color:var(--txt3)}
+.td-eta{font-size:12px;font-weight:700;color:var(--green)}
+.channels{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="app">
+{% from 'sidebar.html' import sidebar %}
+{{ sidebar('emergency') }}
+
+<main class="main">
+  <div class="page-header"><div class="breadcrumb">// Emergency</div><div class="page-title" id="ptitle">Emergency Broadcast</div></div>
+
+  <div class="mode-tabs">
+    <button class="tab r" id="t1" onclick="setMode('normal')">🚨 Broadcast</button>
+    <button class="tab"   id="t2" onclick="setMode('critical')">⚡ Critical</button>
+    <button class="tab"   id="t3" onclick="setMode('golden')">🌟 Golden Hour</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start">
+    <!-- FORM -->
+    <div class="card">
+      <div id="goldenTimerWrap" style="display:none;margin-bottom:18px;padding:18px;background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:12px;backdrop-filter:blur(8px)">
+        <div class="golden-lbl">Estimated Donor Arrival</div>
+        <div class="golden-timer" id="timerDisp">--:--</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fg"><label>Patient Name</label><input type="text" id="patient" placeholder="e.g. Rajesh Kumar"/></div>
+        <div class="fg"><label>Blood Group *</label>
+          <select id="bg"><option value="">— Select —</option><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select>
+        </div>
+      </div>
+      <div class="fg"><label>Hospital</label><input type="text" id="hosp" value="Government Medical College, Latur"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fg"><label>Units Needed</label><input type="number" id="units" value="2" min="1" max="10"/></div>
+        <div class="fg"><label>Contact Phone</label><input type="tel" id="cphone" placeholder="+91 98765 43210"/></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fg"><label>Latitude</label><input type="number" id="lat" placeholder="18.4088" step="any"/></div>
+        <div class="fg"><label>Longitude</label><input type="number" id="lon" placeholder="76.5604" step="any"/></div>
+      </div>
+      <button class="btn btn-glass btn-sm" style="margin-bottom:14px" onclick="autoLoc()">📍 Auto-detect Location</button>
+      <button class="btn btn-block btn-lg" id="bcastBtn" onclick="doBroadcast()">🚨 Broadcast Emergency Alert</button>
+      <div style="text-align:center;font-size:11.5px;color:var(--txt3);margin-top:8px" id="modeNote">Sends to all compatible donors within 50km via 4 channels</div>
+
+      <!-- RETRY STATUS -->
+      <div id="retryPanel" style="display:none;margin-top:18px;border-top:1px solid var(--glass-border);padding-top:16px">
+        <div style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:10px;font-family:'Poppins',sans-serif">🔄 Auto Re-request Status</div>
+        <div class="retry-step"><div class="r-dot r-done" id="rd1"></div><div id="rt1">Initial broadcast sent (50km)</div></div>
+        <div class="retry-step"><div class="r-dot r-pend" id="rd2"></div><div id="rt2" style="color:var(--txt3)">Expanding to 100km...</div></div>
+        <div class="retry-step"><div class="r-dot r-pend" id="rd3"></div><div id="rt3" style="color:var(--txt3)">Emergency 200km expansion...</div></div>
+      </div>
+    </div>
+
+    <!-- RESULT PANEL -->
+    <div>
+      <div class="card" id="howPanel">
+        <div class="card-title">How It Works</div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;gap:14px"><div style="font-family:'Poppins',sans-serif;font-size:24px;font-weight:900;color:var(--red2);min-width:28px;line-height:1">1</div><div><div style="font-weight:700;font-size:14px;color:var(--txt)">Fill the form</div><div style="font-size:12.5px;color:var(--txt3)">Blood group, hospital, patient</div></div></div>
+          <div style="display:flex;gap:14px"><div style="font-family:'Poppins',sans-serif;font-size:24px;font-weight:900;color:var(--red2);min-width:28px;line-height:1">2</div><div><div style="font-weight:700;font-size:14px;color:var(--txt)">System scans donors</div><div style="font-size:12.5px;color:var(--txt3)">Compatible + verified + in radius</div></div></div>
+          <div style="display:flex;gap:14px"><div style="font-family:'Poppins',sans-serif;font-size:24px;font-weight:900;color:var(--red2);min-width:28px;line-height:1">3</div><div><div style="font-weight:700;font-size:14px;color:var(--txt)">4-channel alert fires</div><div style="font-size:12.5px;color:var(--txt3)">SMS · Push notification · Call · WhatsApp</div></div></div>
+          <div style="display:flex;gap:14px"><div style="font-family:'Poppins',sans-serif;font-size:24px;font-weight:900;color:var(--red2);min-width:28px;line-height:1">4</div><div><div style="font-weight:700;font-size:14px;color:var(--txt)">Auto-retry if no response</div><div style="font-size:12.5px;color:var(--txt3)">Radius expands 50→100→200km</div></div></div>
+        </div>
+      </div>
+
+      <div id="resultBox" class="bcast-result" style="display:none;margin-top:0">
+        <div style="font-size:11px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:5px" id="resLbl">✅ ALERT SENT</div>
+        <div class="big-count" id="bigCount">0</div>
+        <div style="font-size:14px;color:var(--txt3);margin-bottom:12px">Donors Notified</div>
+        <div class="channels" id="chanRow"></div>
+        <div style="font-size:13px;font-weight:700;text-align:left;margin:10px 0 6px;color:var(--txt)" id="top3lbl">Top donors alerted:</div>
+        <div id="topDonors"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+          <a href="/find-donors" class="btn btn-glass btn-sm">🔍 All Matches</a>
+          <button class="btn btn-red btn-sm" onclick="resetForm()">Send Another</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+let mode='normal',timerInt,retryTo;
+function toast(m,t='ok'){const e=document.getElementById('toast');e.textContent=m;e.className=`show ${t}`;setTimeout(()=>e.className='',3500)}
+function autoLoc(){navigator.geolocation?.getCurrentPosition(p=>{document.getElementById('lat').value=p.coords.latitude.toFixed(6);document.getElementById('lon').value=p.coords.longitude.toFixed(6);toast('Location set!')},()=>toast('Cannot detect','err'))}
+
+function setMode(m){
+  mode=m;
+  ['t1','t2','t3'].forEach(id=>document.getElementById(id).className='tab');
+  const btn=document.getElementById('bcastBtn');
+  const tw=document.getElementById('goldenTimerWrap');
+  const note=document.getElementById('modeNote');
+  document.getElementById('ptitle').textContent=m==='golden'?'Golden Hour Mode':m==='critical'?'Critical Request':'Emergency Broadcast';
+  if(m==='normal'){document.getElementById('t1').classList.add('r');btn.className='btn btn-block btn-lg btn-red';btn.textContent='🚨 Broadcast Emergency Alert';tw.style.display='none';note.textContent='Sends to all compatible donors within 50km via 4 channels';clearInterval(timerInt)}
+  else if(m==='critical'){document.getElementById('t2').classList.add('r');btn.className='btn btn-block btn-lg btn-red';btn.textContent='⚡ Send Critical Alert — Top 3 Fastest';tw.style.display='none';note.textContent='Critical mode: contacts 3 fastest donors immediately';clearInterval(timerInt)}
+  else{document.getElementById('t3').classList.add('g');btn.className='btn btn-block btn-lg btn-gold';btn.textContent='⚡ Activate Golden Hour Mode';tw.style.display='block';note.textContent='Speed priority — 3 fastest donors · Auto-retry enabled';let s=0;clearInterval(timerInt);timerInt=setInterval(()=>{s++;document.getElementById('timerDisp').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)}
+  if(window.location.hash!=='#golden'&&m==='golden')history.pushState(null,null,'#golden');
+}
+
+async function doBroadcast(){
+  const bg=document.getElementById('bg').value;
+  if(!bg)return toast('Select a blood group','err');
+  const lat=parseFloat(document.getElementById('lat').value)||18.4088;
+  const lon=parseFloat(document.getElementById('lon').value)||76.5604;
+  const btn=document.getElementById('bcastBtn');const orig=btn.textContent;
+  btn.textContent='Broadcasting…';
+  const r=await fetch('/api/emergency/broadcast',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({blood_group:bg,patient:document.getElementById('patient').value,hospital:document.getElementById('hosp').value,units:document.getElementById('units').value,lat,lon,golden:mode==='golden'})});
+  const d=await r.json();btn.textContent=orig;
+  if(!d.success){toast('Broadcast failed','err');return}
+  showResult(d);
+  toast(`🚨 ${d.count} donors alerted via 4 channels!`,mode==='golden'?'info':'ok');
+  if(d.count===0||mode==='golden')startRetry(bg,lat,lon);
+}
+
+function showResult(d){
+  document.getElementById('howPanel').style.display='none';
+  const box=document.getElementById('resultBox');
+  box.style.display='block';box.className=`bcast-result${mode==='golden'?' gold':''}`;
+  const lbl=document.getElementById('resLbl');
+  lbl.textContent=mode==='golden'?'⚡ GOLDEN HOUR ALERT SENT':'✅ ALERT SENT';
+  lbl.style.color=mode==='golden'?'#F59E0B':'#22C55E';
+  const cEl=document.getElementById('bigCount');
+  cEl.className=`big-count${mode==='golden'?' g':''}`;
+  let n=0;const t=setInterval(()=>{n+=Math.ceil(Math.random()*3);if(n>=d.count){n=d.count;clearInterval(t)}cEl.textContent=n},70);
+  const ch=d.channels;
+  document.getElementById('chanRow').innerHTML=`<div class="ch-chip ch-sms">📱 SMS ×${ch.sms}</div><div class="ch-chip ch-notif">🔔 Notify ×${ch.notif}</div><div class="ch-chip ch-call">📞 Call ×${ch.call}</div><div class="ch-chip ch-wa">💬 WA ×${ch.wa}</div>`;
+  document.getElementById('top3lbl').textContent=mode==='golden'?'⚡ 3 Fastest donors:':'Top donors alerted:';
+  document.getElementById('topDonors').innerHTML=(d.top||[]).map((dn,i)=>`
+    <div class="td-row">
+      <div class="td-rank ${mode==='golden'?'g':''}">${i+1}</div>
+      <div style="flex:1"><div class="td-name">${dn.name||'Donor'} <span style="font-size:11px;color:#F59E0B">★${dn.reliability}/5</span></div><div class="td-sub">${dn.blood_group}·${dn.city}·${dn.distance}km</div></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
+        <div class="td-eta">~${dn.eta}min</div>
+        <div style="display:flex;gap:5px">
+          <a href="tel:${dn.phone}" class="btn btn-green btn-sm">📞</a>
+          <button class="btn btn-wa btn-sm" onclick="wa('${dn.phone}','${dn.blood_group}')">💬</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function startRetry(bg,lat,lon){
+  document.getElementById('retryPanel').style.display='block';
+  let a=2;
+  function doRetry(){
+    if(a>3)return;
+    fetch('/api/emergency/retry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({blood_group:bg,lat,lon,attempt:a})})
+      .then(r=>r.json()).then(d=>{
+        const di=document.getElementById('rd'+a);const ti=document.getElementById('rt'+a);
+        if(di)di.className='r-dot r-active';
+        if(ti){ti.textContent=d.message;ti.style.color='#F59E0B'}
+        toast(d.message,'info');
+        setTimeout(()=>{if(di)di.className='r-dot r-done';if(ti)ti.style.color='var(--txt)';a++;if(a<=3)retryTo=setTimeout(doRetry,10000)},2500);
+      });
+  }
+  retryTo=setTimeout(doRetry,8000);
+}
+
+function resetForm(){
+  document.getElementById('resultBox').style.display='none';
+  document.getElementById('howPanel').style.display='block';
+  document.getElementById('retryPanel').style.display='none';
+  clearTimeout(retryTo);
+  ['rd1','rd2','rd3'].forEach((id,i)=>{document.getElementById(id).className=`r-dot ${i===0?'r-done':'r-pend'}`});
+  ['rt2','rt3'].forEach(id=>{document.getElementById(id).style.color='var(--txt3)'});
+}
+
+async function wa(phone,bg){
+  const hosp=document.getElementById('hosp').value||'the hospital';
+  const r=await fetch('/api/wa-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,blood_group:bg,hospital:hosp})});
+  const d=await r.json();if(d.success)window.open(d.link,'_blank');
+}
+
+if(window.location.hash==='#golden')setTimeout(()=>setMode('golden'),100);
+</script>
+</body>
+</html>

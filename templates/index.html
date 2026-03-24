@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>RaktSetu — Smart Emergency Blood Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--red:#E63946;--red-dark:#B01020;--orange:#E07B20;--orange2:#F59E0B;--glass-bg:rgba(255,255,255,0.06);--glass-bg2:rgba(255,255,255,0.10);--glass-border:rgba(255,255,255,0.12);--glass-border2:rgba(255,255,255,0.20);--txt:rgba(255,255,255,0.95);--txt2:rgba(255,255,255,0.65);--txt3:rgba(255,255,255,0.38);--ease:cubic-bezier(0.4,0,0.2,1);--bounce:cubic-bezier(0.34,1.56,0.64,1)}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:#060610;color:var(--txt);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse 80% 60% at 15% 20%,rgba(230,57,70,0.2) 0%,transparent 55%),radial-gradient(ellipse 60% 50% at 85% 10%,rgba(139,92,246,0.14) 0%,transparent 50%),radial-gradient(ellipse 70% 60% at 80% 80%,rgba(59,130,246,0.12) 0%,transparent 55%),radial-gradient(ellipse 50% 40% at 20% 90%,rgba(224,123,32,0.12) 0%,transparent 50%),#0d0d1a;pointer-events:none}
+body::after{content:'';position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(255,255,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.02) 1px,transparent 1px);background-size:48px 48px;pointer-events:none}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.4)}}
+@keyframes gradFlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(6,6,16,0.75);backdrop-filter:blur(24px);border-bottom:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;padding:13px 52px}
+.nl{display:flex;align-items:center;gap:11px;text-decoration:none}
+.nl img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(230,57,70,0.5))}
+.nl-text{font-family:'Poppins',sans-serif;font-size:19px;font-weight:800;background:linear-gradient(135deg,#FF6B7A,var(--red),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-links{display:flex;gap:24px;align-items:center}
+.nav-links a{color:var(--txt3);text-decoration:none;font-size:14px;font-weight:500;transition:color .2s;position:relative;padding-bottom:3px}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1.5px;background:linear-gradient(90deg,var(--red),var(--orange));border-radius:1px;transition:width .2s}
+.nav-links a:hover{color:var(--txt)}
+.nav-links a:hover::after{width:100%}
+.btn-nav{background:linear-gradient(135deg,var(--red),var(--red-dark));color:#fff;padding:9px 22px;border-radius:11px;font-family:'Poppins',sans-serif;font-weight:700;font-size:13px;text-decoration:none;transition:all .2s;box-shadow:0 4px 16px rgba(230,57,70,0.35)}
+.btn-nav:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(230,57,70,0.5);color:#fff}
+
+/* HERO */
+.hero{padding:128px 52px 88px;text-align:center;position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.hero-inner{max-width:860px}
+.hero-logo{margin-bottom:28px;animation:fadeUp .6s var(--ease) both}
+.hero-logo img{width:140px;height:140px;object-fit:contain;filter:drop-shadow(0 0 32px rgba(230,57,70,0.55));animation:float 4s ease-in-out infinite}
+.live-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(230,57,70,0.1);border:1px solid rgba(230,57,70,0.25);color:#FF7A85;padding:6px 18px;border-radius:100px;font-size:12px;font-weight:700;margin-bottom:22px;font-family:'Poppins',sans-serif;letter-spacing:.5px;animation:fadeUp .6s .1s var(--ease) both;backdrop-filter:blur(8px)}
+.pdot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1.5s infinite;box-shadow:0 0 8px rgba(230,57,70,0.8)}
+h1{font-family:'Poppins',sans-serif;font-size:clamp(2.8rem,5.5vw,4.4rem);font-weight:900;letter-spacing:-2px;color:var(--txt);line-height:1.02;margin-bottom:18px;animation:fadeUp .6s .15s var(--ease) both}
+h1 em{background:linear-gradient(135deg,#FF6B7A,var(--red),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-style:normal}
+.tagline{font-size:17px;color:var(--txt2);line-height:1.68;max-width:640px;margin:0 auto 32px;animation:fadeUp .6s .2s var(--ease) both}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:52px;animation:fadeUp .6s .25s var(--ease) both}
+.btn-hero{background:linear-gradient(135deg,var(--red),var(--red-dark));color:#fff;padding:14px 32px;border-radius:12px;font-family:'Poppins',sans-serif;font-weight:700;font-size:15px;text-decoration:none;transition:all .2s;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(230,57,70,0.4)}
+.btn-hero:hover{transform:translateY(-3px);box-shadow:0 10px 32px rgba(230,57,70,0.55);color:#fff}
+.btn-glass-hero{background:var(--glass-bg);color:var(--txt2);padding:14px 28px;border-radius:12px;font-family:'Poppins',sans-serif;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--glass-border2);transition:all .2s;display:inline-flex;align-items:center;gap:8px;backdrop-filter:blur(12px)}
+.btn-glass-hero:hover{background:var(--glass-bg2);border-color:rgba(255,255,255,.35);color:var(--txt);transform:translateY(-2px)}
+.stats-glass{display:flex;justify-content:center;gap:0;background:var(--glass-bg);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:18px;overflow:hidden;max-width:520px;margin:0 auto;animation:fadeUp .6s .3s var(--ease) both;box-shadow:0 16px 48px rgba(0,0,0,0.3)}
+.sg{flex:1;text-align:center;padding:20px 14px;border-right:1px solid var(--glass-border)}
+.sg:last-child{border-right:none}
+.sgn{font-family:'Poppins',sans-serif;font-size:26px;font-weight:800;color:var(--red);letter-spacing:-1px}
+.sgl{font-size:11px;color:var(--txt3);font-weight:500;margin-top:3px;letter-spacing:.5px}
+
+/* FEATURES */
+.features{padding:80px 52px;position:relative;z-index:1}
+.fi{max-width:1100px;margin:0 auto}
+.sec-tag{font-size:11px;font-weight:700;color:var(--red);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;font-family:'Poppins',sans-serif}
+.sec-title{font-family:'Poppins',sans-serif;font-size:34px;font-weight:800;letter-spacing:-1px;color:var(--txt);margin-bottom:44px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.fc{background:var(--glass-bg);backdrop-filter:blur(16px);border:1px solid var(--glass-border);border-radius:18px;padding:22px;transition:all .25s;position:relative;overflow:hidden}
+.fc::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.03) 0%,transparent 60%);pointer-events:none}
+.fc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--red),var(--orange));transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.fc:hover{background:var(--glass-bg2);border-color:rgba(230,57,70,0.3);transform:translateY(-5px);box-shadow:0 16px 48px rgba(230,57,70,0.15)}
+.fc:hover::after{transform:scaleX(1)}
+.fc-icon{width:48px;height:48px;border-radius:12px;background:rgba(230,57,70,0.12);display:grid;place-items:center;font-size:22px;margin-bottom:14px;border:1px solid rgba(230,57,70,0.2);transition:transform .2s}
+.fc:hover .fc-icon{transform:scale(1.1) rotate(-3deg)}
+.fc-icon.g{background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.2)}
+.fc-icon.b{background:rgba(59,130,246,0.1);border-color:rgba(59,130,246,0.2)}
+.fc-icon.p{background:rgba(139,92,246,0.1);border-color:rgba(139,92,246,0.2)}
+.fc h3{font-family:'Poppins',sans-serif;font-size:15px;font-weight:700;color:var(--txt);margin-bottom:6px}
+.fc p{font-size:13px;color:var(--txt2);line-height:1.6}
+.fc-tag{display:inline-block;margin-top:10px;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:5px;font-family:'Poppins',sans-serif}
+.killer{background:rgba(230,57,70,0.15);color:#FF7A85;border:1px solid rgba(230,57,70,0.25)}
+.unique{background:rgba(224,123,32,0.15);color:var(--orange2);border:1px solid rgba(224,123,32,0.25)}
+
+/* CTA */
+.cta{padding:80px 52px;text-align:center;position:relative;z-index:1}
+.cta-glass{background:var(--glass-bg);backdrop-filter:blur(24px);border:1px solid var(--glass-border);border-radius:28px;padding:64px 52px;max-width:720px;margin:0 auto;position:relative;overflow:hidden}
+.cta-glass::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent)}
+.cta h2{font-family:'Poppins',sans-serif;font-size:36px;font-weight:800;letter-spacing:-1px;margin-bottom:12px}
+.cta p{font-size:16px;color:var(--txt2);margin-bottom:28px}
+
+footer{padding:22px 52px;border-top:1px solid var(--glass-border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:relative;z-index:1;background:rgba(6,6,16,0.5);backdrop-filter:blur(16px)}
+footer p{font-size:12.5px;color:var(--txt3)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="/" class="nl"><img src="/static/img/logo.svg" alt="RaktSetu"/><span class="nl-text">RaktSetu</span></a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="/map">Hospital Map</a>
+    <a href="/login">Sign In</a>
+    <a href="/register" class="btn-nav">Join as Donor →</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-logo"><img src="/static/img/logo.svg" alt="RaktSetu Logo"/></div>
+    <div class="live-tag"><div class="pdot"></div>Live Emergency Network Active</div>
+    <h1>Smart Blood Matching<br>for <em>Real Emergencies</em></h1>
+    <p class="tagline">RaktSetu connects verified donors to patients in seconds — real hospital maps, direct call & WhatsApp, Golden Hour mode with auto re-request.</p>
+    <div class="hero-btns">
+      <a href="/register"    class="btn-hero">🩸 Become a Donor</a>
+      <a href="/map"         class="btn-glass-hero">🗺️ Hospital Map</a>
+      <a href="/find-donors" class="btn-glass-hero">🔍 Find Blood</a>
+    </div>
+    <div class="stats-glass">
+      <div class="sg"><div class="sgn">90s</div><div class="sgl">Match Time</div></div>
+      <div class="sg"><div class="sgn">4CH</div><div class="sgl">Alert Channels</div></div>
+      <div class="sg"><div class="sgn">200km</div><div class="sgl">Auto-retry</div></div>
+      <div class="sg"><div class="sgn">0₹</div><div class="sgl">Always Free</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="fi">
+    <div class="sec-tag">// What We Built</div>
+    <div class="sec-title">17 Features. One Mission.</div>
+    <div class="fg">
+      <div class="fc"><div class="fc-icon">⚡</div><h3>Golden Hour Mode</h3><p>Speed-priority emergency. UI turns alert, live ETA countdown, top 3 fastest donors surfaced instantly.</p><span class="fc-tag unique">★ Unique</span></div>
+      <div class="fc"><div class="fc-icon">🔄</div><h3>Auto Re-request</h3><p>No response? Radius expands 50→100→200km automatically with live status: Searching → Retrying → Found.</p><span class="fc-tag unique">★ Unique</span></div>
+      <div class="fc"><div class="fc-icon b">🗺️</div><h3>Real Hospital Map</h3><p>Live OpenStreetMap Overpass API. Real hospitals and blood banks — zero fake data. Direct call from map.</p><span class="fc-tag killer">📡 Real Data</span></div>
+      <div class="fc"><div class="fc-icon g">📞</div><h3>Direct Contact</h3><p>Call or WhatsApp any donor in one tap. Pre-filled emergency message. No middleman, no delay.</p><span class="fc-tag killer">⚡ Killer</span></div>
+      <div class="fc"><div class="fc-icon p">🧬</div><h3>Smart Matching</h3><p>Ranks donors by distance + eligibility + availability + reliability score in milliseconds.</p><span class="fc-tag killer">⚡ Killer</span></div>
+      <div class="fc"><div class="fc-icon">🛡️</div><h3>Aadhaar Verification</h3><p>SHA-256 hash uniqueness + donation frequency flags. No fake profiles, no gaming the system.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="cta-glass">
+    <h2>Ready to Save a Life?</h2>
+    <p>Registering takes 2 minutes. You could be someone's fastest match.</p>
+    <a href="/register" class="btn-hero">🩸 Register as Donor →</a>
+  </div>
+</section>
+
+<footer>
+  <a href="/" class="nl" style="text-decoration:none"><img src="/static/img/logo.svg" alt="" style="width:30px;height:30px"/><span class="nl-text" style="font-size:15px">RaktSetu</span></a>
+  <p>Smart Emergency Blood Network · v4 · Glassmorphism · Real data · Always free</p>
+  <p style="font-size:11px;color:var(--txt3)">Built for hackathon 2024</p>
+</footer>
+</body>
+</html>

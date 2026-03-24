@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Blood Requests — RaktSetu</title>
+<link rel="stylesheet" href="/static/css/glass.css"/>
+<style>
+.tab-bar{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--glass-border);padding-bottom:12px}
+.tab{padding:8px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;font-family:'Poppins',sans-serif;transition:all .2s}
+.tab.active{background:rgba(230,57,70,0.15);border-color:rgba(230,57,70,0.35);color:#E63946}
+.tab:not(.active){color:var(--txt3);background:none}
+.tab:not(.active):hover{background:var(--glass-bg2)}
+.req-card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:var(--radius-md);padding:16px;margin-bottom:12px;backdrop-filter:blur(12px)}
+.req-card.pending{border-left:3px solid #F59E0B}
+.req-card.accepted{border-left:3px solid #22C55E}
+.req-card.rejected{border-left:3px solid #555;opacity:.65}
+.req-meta{font-size:11px;color:var(--txt3);margin-bottom:6px;letter-spacing:.5px}
+.req-from{font-size:14px;font-weight:700;color:var(--txt);font-family:'Poppins',sans-serif;margin-bottom:4px}
+.req-msg{font-size:13px;color:var(--txt2);margin-bottom:10px;font-style:italic;padding:8px 10px;background:rgba(255,255,255,.04);border-radius:6px}
+.status-pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.sp-pending{background:rgba(245,158,11,.15);color:#F59E0B;border:1px solid rgba(245,158,11,.3)}
+.sp-accepted{background:rgba(34,197,94,.15);color:#22C55E;border:1px solid rgba(34,197,94,.3)}
+.sp-rejected{background:rgba(100,100,100,.15);color:#888;border:1px solid rgba(100,100,100,.3)}
+.act-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.act-row:last-child{border-bottom:none}
+.phone-reveal{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.25);border-radius:8px;padding:10px 14px;margin-top:8px;font-size:13px;color:#22C55E}
+.empty-state{text-align:center;padding:4rem;color:var(--txt3)}
+.empty-state .ico{font-size:3rem;margin-bottom:12px;opacity:.5}
+</style>
+</head>
+<body>
+<div class="app">
+{% from 'sidebar.html' import sidebar %}
+{{ sidebar('requests') }}
+
+<main class="main">
+  <div class="page-header">
+    <div class="breadcrumb">// Blood Requests</div>
+    <div class="page-title">My Requests</div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" id="tab-inbox" onclick="switchTab('inbox')">📥 Inbox <span id="inbox-count"></span></button>
+    <button class="tab"        id="tab-sent"  onclick="switchTab('sent')">📤 Sent  <span id="sent-count"></span></button>
+  </div>
+
+  <!-- INBOX -->
+  <div id="pane-inbox">
+    <div id="inbox-list"><div style="text-align:center;padding:3rem"><div class="spinner" style="margin:0 auto"></div></div></div>
+  </div>
+
+  <!-- SENT -->
+  <div id="pane-sent" style="display:none">
+    <div id="sent-list"><div style="text-align:center;padding:3rem"><div class="spinner" style="margin:0 auto"></div></div></div>
+  </div>
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+function toast(m,t='ok'){const e=document.getElementById('toast');e.textContent=m;e.className=`show ${t}`;setTimeout(()=>e.className='',3500)}
+
+function switchTab(tab){
+  document.getElementById('pane-inbox').style.display = tab==='inbox'?'block':'none';
+  document.getElementById('pane-sent').style.display  = tab==='sent' ?'block':'none';
+  document.getElementById('tab-inbox').className = 'tab'+(tab==='inbox'?' active':'');
+  document.getElementById('tab-sent').className  = 'tab'+(tab==='sent' ?' active':'');
+}
+
+function timeAgo(iso){
+  const d = new Date(iso.replace(' ','T')+'Z');
+  const diff = (Date.now()-d)/1000;
+  if(diff<60) return 'just now';
+  if(diff<3600) return Math.floor(diff/60)+'m ago';
+  if(diff<86400) return Math.floor(diff/3600)+'h ago';
+  return Math.floor(diff/86400)+'d ago';
+}
+
+async function loadInbox(){
+  const r = await fetch('/api/request/inbox');
+  const d = await r.json();
+  const el = document.getElementById('inbox-list');
+  if(!d.success || !d.requests.length){
+    el.innerHTML = `<div class="empty-state"><div class="ico">📭</div><div>No incoming requests yet.</div><div style="font-size:12px;margin-top:6px">When someone requests your blood, it will appear here.</div></div>`;
+    return;
+  }
+  document.getElementById('inbox-count').textContent = `(${d.requests.filter(r=>r.status==='pending').length})`;
+  el.innerHTML = d.requests.map(req => `
+    <div class="req-card ${req.status}" id="rc-${req.id}">
+      <div class="req-meta">INCOMING REQUEST · ${timeAgo(req.created_at)}</div>
+      <div class="req-from">👤 ${req.requester_name}</div>
+      <div style="margin-bottom:8px"><span class="badge b-red" style="font-size:12px">🩸 ${req.blood_group}</span></div>
+      ${req.message ? `<div class="req-msg">"${req.message}"</div>` : ''}
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="status-pill sp-${req.status}">${req.status.toUpperCase()}</span>
+        ${req.status==='pending' ? `
+          <button class="btn btn-green btn-sm" onclick="respond(${req.id},'accepted')">✅ Accept</button>
+          <button class="btn btn-glass btn-sm" onclick="respond(${req.id},'rejected')">✕ Reject</button>
+        ` : ''}
+      </div>
+      <div id="phone-${req.id}"></div>
+    </div>`).join('');
+}
+
+async function respond(reqId, action){
+  const r = await fetch('/api/request/respond',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({request_id:reqId, action})});
+  const d = await r.json();
+  if(!d.success) return toast(d.message||'Error','err');
+
+  // Update card UI
+  const card = document.getElementById(`rc-${reqId}`);
+  if(card){
+    card.className = `req-card ${action}`;
+    const btns = card.querySelectorAll('.btn-green,.btn-glass');
+    btns.forEach(b=>{ if(b.textContent.includes('Accept')||b.textContent.includes('Reject')) b.remove(); });
+    card.querySelector('.status-pill').textContent = action.toUpperCase();
+    card.querySelector('.status-pill').className = `status-pill sp-${action}`;
+    if(action==='accepted' && d.phone){
+      document.getElementById(`phone-${reqId}`).innerHTML =
+        `<div class="phone-reveal">📞 Requester can now see your number. Your phone: <strong>${d.phone}</strong><br><small style="opacity:.7">Share this with them directly if needed.</small></div>`;
+    }
+  }
+  toast(action==='accepted'?'✅ Request accepted!':'Request rejected.');
+}
+
+async function loadSent(){
+  const r = await fetch('/api/request/sent');
+  const d = await r.json();
+  const el = document.getElementById('sent-list');
+  if(!d.success || !d.requests.length){
+    el.innerHTML = `<div class="empty-state"><div class="ico">📤</div><div>No requests sent yet.</div><div style="font-size:12px;margin-top:6px">Find a donor and click "Request Blood" to send one.</div><a href="/find-donors" class="btn btn-red btn-sm" style="margin-top:12px">🔍 Find Donors</a></div>`;
+    return;
+  }
+  document.getElementById('sent-count').textContent = `(${d.requests.length})`;
+  el.innerHTML = d.requests.map(req => `
+    <div class="req-card ${req.status}">
+      <div class="req-meta">SENT REQUEST · ${timeAgo(req.created_at)}</div>
+      <div class="req-from">🩺 To: ${req.donor_name}</div>
+      <div style="margin-bottom:8px"><span class="badge b-red" style="font-size:12px">🩸 ${req.blood_group}</span></div>
+      ${req.message ? `<div class="req-msg">"${req.message}"</div>` : ''}
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="status-pill sp-${req.status}">${req.status.toUpperCase()}</span>
+        ${req.status==='pending' ? '<span style="font-size:12px;color:var(--txt3)">Waiting for donor response…</span>' : ''}
+        ${req.status==='accepted' ? '<span style="font-size:12px;color:#22C55E">The donor accepted! Check with them directly.</span>' : ''}
+        ${req.status==='rejected' ? '<span style="font-size:12px;color:var(--txt3)">Try another donor.</span>' : ''}
+      </div>
+    </div>`).join('');
+}
+
+loadInbox(); loadSent();
+</script>
+</body>
+</html>

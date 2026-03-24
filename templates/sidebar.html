@@ -1,0 +1,37 @@
+{% macro sidebar(active='') %}
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <img src="/static/img/logo.svg" alt="RaktSetu" class="logo-img"/>
+    <div>
+      <div class="logo-text">RaktSetu</div>
+      <div class="logo-ver">v5 · Emergency Network</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <div class="nav-group-label">Main</div>
+    <a href="/dashboard"     class="nav-item {% if active=='dashboard' %}active{% endif %}"><span class="ni">📊</span>Dashboard</a>
+    <a href="/donor/profile" class="nav-item {% if active=='profile' %}active{% endif %}"><span class="ni">🩸</span>My Profile</a>
+    <a href="/find-donors"   class="nav-item {% if active=='find' %}active{% endif %}"><span class="ni">🔍</span>Find Blood</a>
+    <a href="/map"           class="nav-item {% if active=='map' %}active{% endif %}"><span class="ni">🗺️</span>Hospital Map</a>
+    <div class="nav-group-label">Emergency</div>
+    <a href="/requests"    class="nav-item {% if active=='requests' %}active{% endif %}"><span class="ni">📬</span>My Requests</a>
+    <a href="/emergency"         class="nav-item {% if active=='emergency' %}active{% endif %}"><span class="ni">🚨</span>Emergency Broadcast</a>
+    <a href="/emergency#golden"  class="nav-item gold-item {% if active=='golden' %}active{% endif %}"><span class="ni">⚡</span>Golden Hour</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="user-row">
+      <div class="av" id="avInit">?</div>
+      <div>
+        <div class="u-name" id="uName">{{ user_name }}</div>
+        <div class="u-role">Verified Donor</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="location.href='/logout'">↩ Sign Out</button>
+  </div>
+</aside>
+<script>
+const _un = document.getElementById('uName');
+const _av = document.getElementById('avInit');
+if(_un && _av){ _av.textContent = (_un.textContent||'?')[0].toUpperCase(); }
+</script>
+{% endmacro %}

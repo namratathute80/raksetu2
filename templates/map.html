@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Hospital Map — RaktSetu</title>
+<link rel="stylesheet" href="/static/css/glass.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+#map{width:100%;height:calc(100vh - 200px);min-height:440px;border-radius:var(--radius-lg);z-index:1}
+.map-wrapper{border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);position:relative}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:16px;background:var(--glass-bg);backdrop-filter:blur(16px);border:1px solid var(--glass-border);border-radius:var(--radius-lg)}
+.fb{padding:7px 16px;border-radius:100px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--txt3);font-family:'Poppins',sans-serif;transition:all 0.2s;backdrop-filter:blur(8px)}
+.fb.on{border-color:rgba(230,57,70,0.5);background:rgba(230,57,70,0.15);color:#FF7A85}
+.fb.on.b{border-color:rgba(34,197,94,0.5);background:rgba(34,197,94,0.12);color:var(--green)}
+.result-list{max-height:calc(100vh - 200px);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.hr{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:12px;padding:13px 15px;cursor:pointer;transition:all 0.2s;backdrop-filter:blur(12px)}
+.hr:hover{background:var(--glass-bg2);border-color:rgba(230,57,70,0.35);transform:translateX(3px)}
+.hr.sel{border-color:rgba(230,57,70,0.5);background:rgba(230,57,70,0.1)}
+.hr-name{font-size:13px;font-weight:700;color:var(--txt);margin-bottom:4px}
+.hr-meta{font-size:11.5px;color:var(--txt3)}
+.hr-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.src-note{font-size:11px;color:var(--txt3);display:flex;align-items:center;gap:5px;margin-left:auto}
+.loading-ov{position:absolute;inset:0;background:rgba(6,6,16,0.7);backdrop-filter:blur(8px);display:none;grid;place-items:center;border-radius:var(--radius-lg);z-index:10}
+.rsel{padding:8px 12px;border:1px solid var(--glass-border);border-radius:9px;background:var(--glass-bg);color:var(--txt);font-family:'Poppins',sans-serif;font-size:12.5px;outline:none;backdrop-filter:blur(8px)}
+</style>
+</head>
+<body>
+<div class="app">
+{% from 'sidebar.html' import sidebar %}{{ sidebar('map') }}
+<main class="main">
+  <div class="page-header" style="margin-bottom:14px">
+    <div class="breadcrumb">// Real-time · OpenStreetMap</div>
+    <div class="page-title">Hospital & Blood Bank Map</div>
+  </div>
+  <div class="toolbar">
+    <button class="fb on" id="fAll"  onclick="setF('all')">🗺 All</button>
+    <button class="fb"    id="fBlood" onclick="setF('blood_bank')">🩸 Blood Banks</button>
+    <button class="fb"    id="fHosp" onclick="setF('hospital')">🏥 Hospitals</button>
+    <select class="rsel" id="radSel" onchange="load()">
+      <option value="5000">5 km</option>
+      <option value="10000" selected>10 km</option>
+      <option value="20000">20 km</option>
+      <option value="50000">50 km</option>
+    </select>
+    <button class="btn btn-glass btn-sm" onclick="detectAndLoad()">📍 My Location</button>
+    <span id="cntLbl" style="font-size:12px;color:var(--txt3)"></span>
+    <div class="src-note"><span>📡</span>Live from OpenStreetMap</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:16px;height:calc(100vh - 220px)">
+    <div style="position:relative">
+      <div class="map-wrapper" style="height:100%">
+        <div id="map"></div>
+      </div>
+      <div class="loading-ov" id="loadOv" style="display:none">
+        <div style="text-align:center">
+          <div class="spinner" style="width:36px;height:36px;margin:0 auto 14px;border-width:3px"></div>
+          <div style="font-size:13px;color:var(--txt2)" id="loadMsg">Fetching live data...</div>
+        </div>
+      </div>
+    </div>
+    <div class="result-list" id="resList"><div style="text-align:center;padding:2rem;color:var(--txt3);font-size:13px"><div style="font-size:2.5rem;margin-bottom:10px;opacity:.4">🗺️</div>Click "My Location" to load hospitals</div></div>
+  </div>
+</main>
+</div>
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+let map,userMk,markers=[],allData=[],filter='all';
+let uLat=18.4088,uLon=76.5604;
+map=L.map('map').setView([uLat,uLon],13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
+const rIcon=L.divIcon({className:'',html:'<div style="background:#E63946;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:15px;border:2.5px solid rgba(255,255,255,0.8);box-shadow:0 0 16px rgba(230,57,70,0.5)">🏥</div>',iconSize:[32,32],iconAnchor:[16,16],popupAnchor:[0,-16]});
+const bIcon=L.divIcon({className:'',html:'<div style="background:#E63946;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:15px;border:2.5px solid rgba(255,255,255,0.8);box-shadow:0 0 16px rgba(230,57,70,0.5)">🩸</div>',iconSize:[32,32],iconAnchor:[16,16],popupAnchor:[0,-16]});
+const uIcon=L.divIcon({className:'',html:'<div style="background:#3B82F6;width:14px;height:14px;border-radius:50%;border:3px solid white;box-shadow:0 0 12px rgba(59,130,246,0.7)"></div>',iconSize:[14,14],iconAnchor:[7,7]});
+function toast(m,t='ok'){const e=document.getElementById('toast');e.textContent=m;e.className=`show ${t}`;setTimeout(()=>e.className='',3500)}
+function loading(show,msg='Fetching live data from OpenStreetMap...'){document.getElementById('loadOv').style.display=show?'grid':'none';document.getElementById('loadMsg').textContent=msg}
+async function detectAndLoad(){
+  if(!navigator.geolocation){toast('Geolocation not supported','err');return}
+  loading(true,'Detecting your location...');
+  navigator.geolocation.getCurrentPosition(p=>{uLat=p.coords.latitude;uLon=p.coords.longitude;map.setView([uLat,uLon],14);if(userMk)map.removeLayer(userMk);userMk=L.marker([uLat,uLon],{icon:uIcon}).addTo(map).bindPopup('<strong>📍 Your Location</strong>');load()},()=>{loading(false);toast('Location denied — using default','err');load()});
+}
+async function load(){
+  const radius=document.getElementById('radSel').value;
+  loading(true,`Searching within ${radius/1000}km...`);
+  try{
+    const r=await fetch(`/api/hospitals-realtime?lat=${uLat}&lon=${uLon}&radius=${radius}`);
+    const d=await r.json();loading(false);
+    if(!d.success){toast('Could not load map data: '+d.error,'err');return}
+    allData=d.results;render();toast(`Found ${d.results.length} places`);
+  }catch(e){loading(false);toast('Network error','err')}
+}
+function setF(f){
+  filter=f;
+  ['fAll','fBlood','fHosp'].forEach(id=>document.getElementById(id).className='fb');
+  document.getElementById(f==='all'?'fAll':f==='blood_bank'?'fBlood':'fHosp').classList.add('on'+(f==='hospital'?' b':''));
+  render();
+}
+function render(){
+  markers.forEach(m=>map.removeLayer(m));markers=[];
+  const fd=filter==='all'?allData:allData.filter(h=>h.type===filter);
+  document.getElementById('cntLbl').textContent=`${fd.length} result${fd.length!==1?'s':''}`;
+  if(!fd.length){document.getElementById('resList').innerHTML=`<div style="text-align:center;padding:2rem;color:var(--txt3);font-size:13px"><div style="font-size:2rem;margin-bottom:8px;opacity:.4">😔</div>No ${filter==='all'?'places':filter==='blood_bank'?'blood banks':'hospitals'} found. Try a larger radius.</div>`;return}
+  fd.forEach((h,i)=>{
+    const mk=L.marker([h.lat,h.lon],{icon:h.type==='blood_bank'?bIcon:rIcon}).addTo(map);
+    mk.bindPopup(`<div style="font-family:sans-serif;min-width:200px"><div style="font-weight:700;font-size:13px;margin-bottom:4px">${h.name}</div><div style="font-size:11.5px;color:#666;margin-bottom:8px">${h.address||''}${h.distance?' · '+h.distance+'km':''}</div>${h.phone?`<a href="tel:${h.phone}" style="display:inline-block;background:#E63946;color:white;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;margin-right:6px">📞 Call</a>`:''}<a href="https://www.openstreetmap.org/?mlat=${h.lat}&mlon=${h.lon}&zoom=17" target="_blank" style="display:inline-block;background:#3B82F6;color:white;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none">🗺 Directions</a></div>`);
+    mk.on('click',()=>hlRow(i));
+    markers.push(mk);
+  });
+  document.getElementById('resList').innerHTML=fd.map((h,i)=>`
+    <div class="hr" id="hr${i}" onclick="focusPlace(${i},${h.lat},${h.lon})">
+      <div class="hr-name">${h.name}</div>
+      <div class="hr-meta">📍 ${h.address||'No address'} ${h.distance?'· <strong style="color:rgba(255,255,255,0.7)">'+h.distance+'km</strong>':''}</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">
+        <span class="badge ${h.type==='blood_bank'?'b-red':'b-green'}">${h.type==='blood_bank'?'🩸 Blood Bank':'🏥 Hospital'}</span>
+        ${h.emergency?'<span class="badge b-gold">🚨 Emergency</span>':''}
+      </div>
+      <div class="hr-acts">
+        ${h.phone?`<a href="tel:${h.phone}" class="btn btn-green btn-sm" onclick="event.stopPropagation()">📞 Call</a><a href="https://wa.me/${h.phone.replace(/\D/g,'')}" target="_blank" class="btn btn-wa btn-sm" onclick="event.stopPropagation()">💬 WA</a>`:'<span style="font-size:11.5px;color:var(--txt3)">No phone listed</span>'}
+        <a href="https://www.openstreetmap.org/?mlat=${h.lat}&mlon=${h.lon}&zoom=17" target="_blank" class="btn btn-blue btn-sm" onclick="event.stopPropagation()">🗺 Directions</a>
+      </div>
+    </div>`).join('');
+}
+function focusPlace(i,lat,lon){map.setView([lat,lon],16);markers[i]?.openPopup();hlRow(i)}
+function hlRow(i){document.querySelectorAll('.hr').forEach(r=>r.classList.remove('sel'));document.getElementById('hr'+i)?.classList.add('sel');document.getElementById('hr'+i)?.scrollIntoView({behavior:'smooth',block:'nearest'})}
+window.addEventListener('load',detectAndLoad);
+</script>
+</body>
+</html>

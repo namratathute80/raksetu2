@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" shape-rendering="geometricPrecision">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#111116"/>
+      <stop offset="100%" stop-color="#1a1a22"/>
+    </linearGradient>
+    <linearGradient id="pulseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%"   stop-color="#E63946"/>
+      <stop offset="50%"  stop-color="#E07B20"/>
+      <stop offset="100%" stop-color="#E63946"/>
+    </linearGradient>
+    <linearGradient id="dropGrad" x1="50%" y1="0%" x2="50%" y2="100%" gradientUnits="objectBoundingBox">
+      <stop offset="0%"   stop-color="#FF6B7A"/>
+      <stop offset="100%" stop-color="#C1121F"/>
+    </linearGradient>
+    <linearGradient id="underlineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%"   stop-color="#E63946" stop-opacity="0"/>
+      <stop offset="30%"  stop-color="#E63946"/>
+      <stop offset="70%"  stop-color="#E07B20"/>
+      <stop offset="100%" stop-color="#E07B20" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="dropGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <filter id="pulseGlow" x="-10%" y="-60%" width="120%" height="220%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <clipPath id="circleClip">
+      <circle cx="256" cy="256" r="236"/>
+    </clipPath>
+  </defs>
+
+  <!-- ── BACKGROUND CIRCLE ── -->
+  <circle cx="256" cy="256" r="248" fill="#0d0d10"/>
+  <circle cx="256" cy="256" r="236" fill="url(#bgGrad)"/>
+
+  <!-- ── SUBTLE GRID (dark bg texture) ── -->
+  <g clip-path="url(#circleClip)" opacity="0.04">
+    <line x1="20"  y1="256" x2="492" y2="256" stroke="white" stroke-width="1"/>
+    <line x1="256" y1="20"  x2="256" y2="492" stroke="white" stroke-width="1"/>
+    <line x1="20"  y1="170" x2="492" y2="170" stroke="white" stroke-width="0.5"/>
+    <line x1="20"  y1="342" x2="492" y2="342" stroke="white" stroke-width="0.5"/>
+    <line x1="170" y1="20"  x2="170" y2="492" stroke="white" stroke-width="0.5"/>
+    <line x1="342" y1="20"  x2="342" y2="492" stroke="white" stroke-width="0.5"/>
+  </g>
+
+  <!-- ── ECG PULSE LINE (glow layer — blurred) ── -->
+  <g clip-path="url(#circleClip)" filter="url(#pulseGlow)" opacity="0.45">
+    <polyline
+      points="28,318 94,318 126,224 160,392 188,250 214,330 238,284 256,284 276,284 298,330 324,250 352,392 386,224 420,318 484,318"
+      fill="none"
+      stroke="url(#pulseGrad)"
+      stroke-width="14"
+      stroke-linecap="round"
+      stroke-linejoin="round"/>
+  </g>
+
+  <!-- ── ECG PULSE LINE (crisp top layer) ── -->
+  <g clip-path="url(#circleClip)">
+    <polyline
+      points="28,318 94,318 126,224 160,392 188,250 214,330 238,284 256,284 276,284 298,330 324,250 352,392 386,224 420,318 484,318"
+      fill="none"
+      stroke="url(#pulseGrad)"
+      stroke-width="11"
+      stroke-linecap="round"
+      stroke-linejoin="round"/>
+  </g>
+
+  <!-- ── BLOOD DROP GLOW ── -->
+  <g filter="url(#dropGlow)" opacity="0.55">
+    <path d="M256 34 C256 34 192 130 192 182 C192 218.8 221.2 248 256 248 C290.8 248 320 218.8 320 182 C320 130 256 34 256 34Z"
+      fill="#E63946"/>
+  </g>
+
+  <!-- ── BLOOD DROP (main shape) ── -->
+  <path d="M256 34 C256 34 192 130 192 182 C192 218.8 221.2 248 256 248 C290.8 248 320 218.8 320 182 C320 130 256 34 256 34Z"
+    fill="url(#dropGrad)"/>
+
+  <!-- ── DROP INNER HIGHLIGHT (shimmer) ── -->
+  <path d="M226 90 C220 112 210 136 210 162"
+    stroke="white" stroke-width="9" stroke-linecap="round" stroke-opacity="0.28" fill="none"/>
+
+  <!-- ── MEDICAL CROSS inside drop ── -->
+  <!-- Horizontal bar -->
+  <rect x="228" y="172" width="56" height="20" rx="10" fill="white" opacity="0.95"/>
+  <!-- Vertical bar -->
+  <rect x="246" y="154" width="20" height="56" rx="10" fill="white" opacity="0.95"/>
+
+  <!-- ── WORDMARK: RAKTSETU ── -->
+  <text
+    x="256" y="432"
+    text-anchor="middle"
+    font-family="'Poppins', 'Helvetica Neue', Arial, sans-serif"
+    font-size="52"
+    font-weight="800"
+    letter-spacing="14"
+    fill="white"
+    opacity="0.92">RAKTSETU</text>
+
+  <!-- ── WORDMARK UNDERLINE (gradient) ── -->
+  <rect x="72" y="448" width="368" height="6" rx="3" fill="url(#underlineGrad)"/>
+
+  <!-- ── OUTER RING ── -->
+  <circle cx="256" cy="256" r="247" fill="none" stroke="rgba(230,57,70,0.18)" stroke-width="2"/>
+  <circle cx="256" cy="256" r="237" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+
+</svg>

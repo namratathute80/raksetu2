@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Find Blood — RaktSetu</title>
+<link rel="stylesheet" href="/static/css/glass.css"/>
+<style>
+.search-glass{background:var(--glass-bg);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:var(--radius-lg);padding:20px;display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px;position:relative;overflow:hidden}
+.search-glass::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent)}
+.sf{display:flex;flex-direction:column;gap:5px;flex:1;min-width:140px}
+.sl{font-size:11px;color:var(--txt3);letter-spacing:1px;text-transform:uppercase;font-family:'Poppins',sans-serif;font-weight:600}
+.compat-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+/* Request button states */
+.btn-request{background:linear-gradient(135deg,#E63946,#c0392b);color:#fff;border:none}
+.btn-request:hover{opacity:.85}
+.btn-request-sent{background:rgba(255,255,255,0.07);color:var(--txt3);border:1px solid var(--glass-border);cursor:default}
+/* Modal overlay */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);z-index:999;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal-box{background:var(--glass-bg);border:1px solid var(--glass-border);backdrop-filter:blur(24px);border-radius:var(--radius-lg);padding:24px;width:min(400px,90vw);position:relative}
+.modal-box h3{font-family:'Poppins',sans-serif;font-size:16px;margin-bottom:14px;color:var(--txt)}
+.modal-box textarea{width:100%;resize:vertical;min-height:80px;margin-bottom:14px;font-size:13px}
+.modal-close{position:absolute;top:12px;right:14px;background:none;border:none;font-size:18px;color:var(--txt3);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+{% from 'sidebar.html' import sidebar %}
+{{ sidebar('find') }}
+
+<main class="main">
+  <div class="page-header"><div class="breadcrumb">// Smart Match</div><div class="page-title">Find Blood Donors</div></div>
+
+  <div class="search-glass">
+    <div class="sf"><div class="sl">Blood Group Needed</div>
+      <select id="bg" onchange="showCompat()">
+        <option value="">— Select —</option>
+        <option>O+</option><option>O-</option><option>A+</option><option>A-</option>
+        <option>B+</option><option>B-</option><option>AB+</option><option>AB-</option>
+      </select>
+    </div>
+    <div class="sf" style="flex:.6"><div class="sl">Latitude</div><input type="number" id="lat" placeholder="18.4088" step="any"/></div>
+    <div class="sf" style="flex:.6"><div class="sl">Longitude</div><input type="number" id="lon" placeholder="76.5604" step="any"/></div>
+    <div style="display:flex;flex-direction:column;gap:7px">
+      <button class="btn btn-glass btn-sm" onclick="autoLoc()">📍 My Location</button>
+      <button class="btn btn-red" onclick="find()">🔍 Find Donors</button>
+    </div>
+  </div>
+
+  <div id="compatInfo" style="display:none;margin-bottom:14px">
+    <div style="font-size:12px;color:var(--txt3);margin-bottom:6px">Compatible donor types:</div>
+    <div class="compat-row" id="compatBadges"></div>
+  </div>
+
+  <div id="out">
+    <div style="text-align:center;padding:4rem;color:var(--txt3)">
+      <div style="font-size:3rem;margin-bottom:12px;opacity:.5">🩸</div>
+      <div style="font-size:14px">Select a blood group and click Find Donors</div>
+    </div>
+  </div>
+</main>
+</div>
+<div id="toast"></div>
+
+<!-- REQUEST MODAL -->
+<div class="modal-bg" id="reqModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h3>🩸 Request Blood</h3>
+    <p style="font-size:13px;color:var(--txt3);margin-bottom:12px">
+      Your contact details stay private until the donor accepts.
+    </p>
+    <label style="font-size:12px;color:var(--txt3);display:block;margin-bottom:5px">Message to donor (optional)</label>
+    <textarea id="reqMsg" placeholder="e.g. Urgent need at City Hospital, please respond ASAP."></textarea>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-red" style="flex:1" onclick="submitRequest()">Send Request</button>
+      <button class="btn btn-glass" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COMPAT={'O-':['O-'],'O+':['O-','O+'],'A-':['O-','A-'],'A+':['O-','O+','A-','A+'],'B-':['O-','B-'],'B+':['O-','O+','B-','B+'],'AB-':['O-','A-','B-','AB-'],'AB+':['O-','O+','A-','A+','B-','B+','AB-','AB+']};
+let pendingDonorId = null, pendingBG = null;
+
+function toast(m,t='ok'){const e=document.getElementById('toast');e.textContent=m;e.className=`show ${t}`;setTimeout(()=>e.className='',3500)}
+
+function showCompat(){
+  const bg=document.getElementById('bg').value;
+  const ci=document.getElementById('compatInfo'), cb=document.getElementById('compatBadges');
+  if(!bg){ci.style.display='none';return}
+  ci.style.display='block';
+  cb.innerHTML=(COMPAT[bg]||[]).map(t=>`<span class="badge b-red">${t}</span>`).join('');
+}
+
+function autoLoc(){
+  navigator.geolocation?.getCurrentPosition(p=>{
+    document.getElementById('lat').value=p.coords.latitude.toFixed(6);
+    document.getElementById('lon').value=p.coords.longitude.toFixed(6);
+    toast('Location set!');
+  },()=>toast('Cannot detect location','err'));
+}
+
+async function find(){
+  const bg=document.getElementById('bg').value;
+  if(!bg)return toast('Select a blood group','err');
+  const lat=parseFloat(document.getElementById('lat').value)||18.4088;
+  const lon=parseFloat(document.getElementById('lon').value)||76.5604;
+  document.getElementById('out').innerHTML=`<div style="text-align:center;padding:3rem"><div class="spinner" style="width:32px;height:32px;margin:0 auto 14px;border-width:3px"></div><div style="font-size:13px;color:var(--txt3)">Ranking donors…</div></div>`;
+  const r=await fetch('/api/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({blood_group:bg,lat,lon})});
+  const d=await r.json();
+  if(!d.donors.length){
+    document.getElementById('out').innerHTML=`<div style="text-align:center;padding:4rem;color:var(--txt3)"><div style="font-size:3rem;margin-bottom:12px;opacity:.5">😔</div><div style="font-size:14px;margin-bottom:14px">No donors found nearby.</div><a href="/emergency" class="btn btn-red btn-sm">🚨 Try Emergency Broadcast</a></div>`;
+    return;
+  }
+  toast(`Found ${d.donors.length} donor(s)!`);
+  document.getElementById('out').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div style="font-size:13px;color:var(--txt3)">${d.donors.length} donors · ranked by match score</div>
+      <div style="font-size:11px;color:var(--txt3);font-family:'JetBrains Mono',monospace">Score = Distance + Eligibility + Availability + Reliability</div>
+    </div>
+    <div class="dg">${d.donors.map(card).join('')}</div>`;
+}
+
+function card(dn){
+  const pips=Array(5).fill(0).map((_,i)=>`<div class="pip ${i<Math.round(dn.reliability)?'on':''}"></div>`).join('');
+  const reqBtn = dn.request_sent
+    ? `<span class="btn btn-request-sent btn-sm">✓ Request Sent</span>`
+    : `<button class="btn btn-request btn-sm" onclick="openModal(${dn.user_id},'${dn.blood_group}',this)">🩸 Request Blood</button>`;
+  return `<div class="donor-card ${dn.best?'best':''}">
+    ${dn.best?'<div class="best-pill">⭐ BEST MATCH</div>':''}
+    <div class="d-head">
+      <div class="d-av">${dn.blood_group}</div>
+      <div><div class="d-name">${dn.name||'Donor'}</div><div class="d-loc">📍 ${dn.city||'—'}</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">
+      <div class="rel-pips">${pips}</div>
+      <span style="font-size:12px;font-weight:700;color:#F59E0B;font-family:'JetBrains Mono',monospace">${dn.reliability}/5</span>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px">
+      <span class="badge ${dn.is_available?'b-green':'b-gray'}">${dn.is_available?'● Available':'○ Unavailable'}</span>
+      <span class="badge ${dn.eligible?'b-green':'b-gold'}">${dn.eligible?'✅ Eligible':'⏳ '+dn.days_left+'d'}</span>
+    </div>
+    <div class="d-stats">
+      <div class="d-stat"><strong>${dn.distance}km</strong>Distance</div>
+      <div class="d-stat"><strong>~${dn.eta}min</strong>ETA</div>
+      <div class="d-stat"><strong>${dn.blood_group}</strong>Group</div>
+      <div class="d-stat"><strong>${dn.score}/100</strong>Score</div>
+    </div>
+    <div class="score-track"><div class="score-fill" style="width:${Math.min(100,dn.score)}%"></div></div>
+    <div class="score-lbl">Match score: ${dn.score}/100</div>
+    <div class="d-actions">${reqBtn}</div>
+  </div>`;
+}
+
+function openModal(donorId, bg, btn){
+  pendingDonorId = donorId;
+  pendingBG = bg;
+  document.getElementById('reqMsg').value = '';
+  document.getElementById('reqModal').classList.add('open');
+}
+function closeModal(){
+  document.getElementById('reqModal').classList.remove('open');
+  pendingDonorId = null; pendingBG = null;
+}
+
+async function submitRequest(){
+  if(!pendingDonorId) return;
+  const msg = document.getElementById('reqMsg').value.trim();
+  const r = await fetch('/api/request/send',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({donor_id:pendingDonorId, blood_group:pendingBG, message:msg})});
+  const d = await r.json();
+  closeModal();
+  toast(d.message, d.success?'ok':'err');
+  if(d.success){
+    // Update that donor's button in the DOM
+    document.querySelectorAll('.d-actions').forEach(el=>{
+      const btn = el.querySelector('button');
+      if(btn && btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(pendingDonorId)){
+        el.innerHTML = `<span class="btn btn-request-sent btn-sm">✓ Request Sent</span>`;
+      }
+    });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard — RaktSetu</title>
+<link rel="stylesheet" href="/static/css/glass.css"/>
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+#donorMap{height:340px;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--glass-border)}
+.map-card{margin-bottom:20px}
+.leaflet-popup-content-wrapper{background:rgba(18,18,30,.92);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:10px;backdrop-filter:blur(12px)}
+.leaflet-popup-tip{background:rgba(18,18,30,.92)}
+.leaflet-popup-content{font-family:'Inter',sans-serif;font-size:13px;line-height:1.6}
+.pop-bg{font-weight:800;font-size:16px;color:#E63946;font-family:'Poppins',sans-serif}
+.pop-city{color:rgba(255,255,255,.55);font-size:12px;margin-bottom:8px}
+.pop-req{display:inline-block;margin-top:6px;background:#E63946;color:#fff;border:none;padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-family:'Inter',sans-serif}
+.pop-req:hover{opacity:.85}
+.pop-sent{display:inline-block;margin-top:6px;padding:6px 14px;border-radius:8px;font-size:12px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.45)}
+</style>
+</head>
+<body>
+<div class="app">
+{% from 'sidebar.html' import sidebar %}
+{{ sidebar('dashboard') }}
+
+<main class="main">
+  <div class="page-header">
+    <div class="breadcrumb">// Overview</div>
+    <div class="page-title">Dashboard</div>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="g4" style="margin-bottom:20px">
+    <div class="stat-card"><div class="stat-label">Total Donors</div><div class="stat-val red" id="s1">—</div><div class="stat-sub">Registered network</div></div>
+    <div class="stat-card"><div class="stat-label">Active Now</div><div class="stat-val green" id="s2">—</div><div class="stat-sub">Available to donate</div></div>
+    <div class="stat-card"><div class="stat-label">Emergencies</div><div class="stat-val orange" id="s3">—</div><div class="stat-sub">Broadcasts sent</div></div>
+    <div class="stat-card"><div class="stat-label">Verified</div><div class="stat-val blue" id="s4">—</div><div class="stat-sub">Aadhaar confirmed</div></div>
+  </div>
+
+  <!-- QUICK ACTIONS -->
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+    <a href="/find-donors"        class="btn btn-red"><span>🔍</span>Find Blood</a>
+    <a href="/emergency"          class="btn btn-glass"><span>🚨</span>Emergency Broadcast</a>
+    <a href="/emergency#golden"   class="btn btn-gold"><span>⚡</span>Golden Hour</a>
+    <a href="/requests"           class="btn btn-blue"><span>📬</span>My Requests</a>
+    <button class="btn btn-glass" onclick="toggleQR()"><span>📲</span>My QR Code</button>
+    <button class="btn btn-glass" onclick="toggleChat()"><span>💬</span>AI Assistant</button>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="g2" style="margin-bottom:20px">
+    <!-- DONOR CARD -->
+    <div class="card">
+      <div class="card-title">🩸 My Donor Card
+        <button id="availBtn" class="btn btn-sm btn-green" style="margin-left:auto" onclick="toggleAvail()">● Available</button>
+        <a href="/donor/profile" class="btn btn-sm btn-glass">Edit</a>
+      </div>
+      <div id="donorCard"><div style="display:flex;justify-content:center;padding:2rem"><div class="spinner"></div></div></div>
+    </div>
+    <!-- ACTIVITY -->
+    <div class="card">
+      <div class="card-title">📋 Recent Activity</div>
+      <div id="actLog"><div style="display:flex;justify-content:center;padding:2rem"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <!-- DONOR MAP -->
+  <div class="card map-card">
+    <div class="card-title">
+      🗺️ Nearby Donors Map
+      <span style="font-size:11px;color:var(--txt3);margin-left:8px;font-weight:400">Approximate locations · click marker to request</span>
+      <button class="btn btn-sm btn-glass" style="margin-left:auto" onclick="loadMap()">↻ Refresh</button>
+    </div>
+    <div id="donorMap"></div>
+    <div style="font-size:11px;color:var(--txt3);margin-top:8px;padding:0 4px">
+      🔴 Available &nbsp;⚫ Unavailable &nbsp;· Locations are approximate (~1 km). Exact address is never shown.
+    </div>
+  </div>
+
+  <!-- QR PANEL (hidden) -->
+  <div class="card" id="qrPanel" style="display:none;margin-bottom:20px;text-align:center">
+    <div class="card-title" style="justify-content:center">📲 Your Donor QR Code</div>
+    <p style="font-size:13px;color:var(--txt3);margin-bottom:14px">Scan to access your donor profile instantly</p>
+    <div id="qrImg"></div>
+  </div>
+
+  <!-- AI CHAT -->
+  <div class="card" id="chatPanel" style="display:none">
+    <div class="card-title">💬 AI Blood Assistant</div>
+    <div id="chatMsgs" style="min-height:130px;max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+      <div style="background:var(--glass-bg2);border:1px solid var(--glass-border);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--txt2);align-self:flex-start;max-width:90%;backdrop-filter:blur(8px)">
+        👋 Ask me about blood compatibility, donation gaps, Golden Hour, or eligibility!
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <input id="chatIn" placeholder="e.g. Who can O− donate to?" onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="btn btn-red btn-sm" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+</main>
+</div>
+<div id="toast"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+function toast(m,t='ok'){const e=document.getElementById('toast');e.textContent=m;e.className=`show ${t}`;setTimeout(()=>e.className='',3000)}
+
+async function loadStats(){
+  const d=await(await fetch('/api/dashboard-stats')).json();
+  document.getElementById('s1').textContent=d.total;
+  document.getElementById('s2').textContent=d.active;
+  document.getElementById('s3').textContent=d.emr;
+  document.getElementById('s4').textContent=d.verified;
+  const el=document.getElementById('actLog');
+  if(!d.activities.length){el.innerHTML='<div style="font-size:13px;color:var(--txt3);text-align:center;padding:1rem">No activity yet.</div>';return}
+  el.innerHTML=d.activities.map(a=>`<div class="act-row"><div class="act-dot"></div><div>${a.text}</div></div>`).join('');
+}
+
+async function loadDonorCard(){
+  const r=await fetch('/api/donor/profile');const d=await r.json();
+  const el=document.getElementById('donorCard');
+  const ab=document.getElementById('availBtn');
+  if(!d.success){
+    el.innerHTML=`<div style="text-align:center;padding:1.5rem"><p style="font-size:13px;color:var(--txt3);margin-bottom:10px">No donor profile yet.</p><a href="/donor/profile" class="btn btn-red btn-sm">Create Profile →</a></div>`;
+    return;
+  }
+  const dn=d.donor;
+  ab.textContent=dn.is_available?'● Available':'○ Unavailable';
+  ab.className=`btn btn-sm ${dn.is_available?'btn-green':'btn-glass'}`;
+  const ep=dn.eligible?100:Math.round((1-dn.days_left/90)*100);
+  const pips=Array(5).fill(0).map((_,i)=>`<div class="pip ${i<Math.round(dn.reliability)?'on':''}"></div>`).join('');
+  el.innerHTML=`
+    <div style="display:flex;gap:13px;align-items:center;margin-bottom:14px">
+      <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#E63946,#E07B20);display:grid;place-items:center;font-family:'Poppins',sans-serif;font-weight:800;font-size:13px;color:white;flex-shrink:0;box-shadow:0 0 18px rgba(230,57,70,0.5)">${dn.blood_group}</div>
+      <div>
+        <div style="font-weight:700;font-size:15px;color:var(--txt);font-family:'Poppins',sans-serif">${dn.name||'—'}</div>
+        <div style="font-size:12px;color:var(--txt3)">📍 ${dn.city||'City not set'}</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">
+          <span class="badge ${dn.is_available?'b-green':'b-gray'}">${dn.is_available?'● Available':'○ Unavailable'}</span>
+          <span class="badge ${dn.eligible?'b-green':'b-gold'}">${dn.eligible?'✅ Eligible':'⏳ '+dn.days_left+'d left'}</span>
+          ${dn.flagged?'<span class="badge b-red">⚠ Flagged</span>':''}
+        </div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--txt3);margin-bottom:5px">Reliability Score</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+      <div class="rel-pips">${pips}</div>
+      <span style="font-size:12px;font-weight:700;color:#F59E0B;font-family:'JetBrains Mono',monospace">${dn.reliability}/5</span>
+    </div>
+    <div style="font-size:11px;color:var(--txt3);margin-bottom:5px">Eligibility (90-day rule)</div>
+    <div style="height:5px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;margin-bottom:4px">
+      <div style="height:100%;width:${ep}%;background:${dn.eligible?'#22C55E':'#F59E0B'};border-radius:3px;transition:width 0.6s"></div>
+    </div>
+    <div style="font-size:11px;color:var(--txt3)">${dn.eligible?'Ready to donate!':dn.days_left+' more days needed'}</div>
+    <div style="margin-top:14px">
+      <a href="/requests" class="btn btn-blue btn-sm">📬 View My Requests</a>
+    </div>`;
+}
+
+async function toggleAvail(){
+  const r=await fetch('/api/donor/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const d=await r.json();
+  if(d.success){toast(d.is_available?'● Now Available':'○ Now Unavailable');loadDonorCard();}
+  else toast(d.message,'err');
+}
+
+let qrLoaded=false;
+async function toggleQR(){
+  const p=document.getElementById('qrPanel');
+  p.style.display=p.style.display==='none'?'block':'none';
+  if(p.style.display==='block'&&!qrLoaded){
+    qrLoaded=true;
+    const r=await fetch('/api/donor/qr');const d=await r.json();
+    document.getElementById('qrImg').innerHTML=d.success
+      ?`<img src="data:image/png;base64,${d.qr}" style="max-width:200px;border-radius:12px;border:2px solid var(--glass-border2)"/>`
+      :'<p style="color:var(--txt3);font-size:13px">Create a donor profile first.</p>';
+  }
+}
+function toggleChat(){
+  const p=document.getElementById('chatPanel');
+  p.style.display=p.style.display==='none'?'block':'none';
+}
+
+async function sendChat(){
+  const inp=document.getElementById('chatIn');
+  const msg=inp.value.trim();if(!msg)return;inp.value='';
+  const box=document.getElementById('chatMsgs');
+  box.innerHTML+=`<div style="background:rgba(230,57,70,0.12);border:1px solid rgba(230,57,70,0.25);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--txt);align-self:flex-end;max-width:88%">${msg}</div>`;
+  box.innerHTML+=`<div id="typing" style="background:var(--glass-bg2);border:1px solid var(--glass-border);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--txt3);align-self:flex-start;backdrop-filter:blur(8px)">…</div>`;
+  box.scrollTop=box.scrollHeight;
+  const d=await(await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})})).json();
+  const t=document.getElementById('typing');if(t){t.textContent=d.reply;t.removeAttribute('id');t.style.color='var(--txt2)';}
+  box.scrollTop=box.scrollHeight;
+}
+
+// ── LEAFLET MAP ──────────────────────────────────────────
+let mapInstance = null;
+const sentRequests = new Set(); // track locally
+
+async function sendMapRequest(donorId, bg, popupEl){
+  const r = await fetch('/api/request/send',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({donor_id:donorId, blood_group:bg, message:'Urgent blood needed — saw your marker on the map.'})});
+  const d = await r.json();
+  toast(d.message, d.success?'ok':'err');
+  if(d.success){
+    sentRequests.add(donorId);
+    if(popupEl) popupEl.innerHTML = `<span class="pop-sent">✓ Request Sent</span>`;
+  }
+}
+
+async function loadMap(){
+  const resp = await fetch('/api/donor-locations');
+  const data = await resp.json();
+  if(!data.success) return;
+
+  if(!mapInstance){
+    mapInstance = L.map('donorMap').setView([18.4088, 76.5604], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      attribution:'© OpenStreetMap contributors', maxZoom:18
+    }).addTo(mapInstance);
+  } else {
+    mapInstance.eachLayer(l=>{ if(l instanceof L.Marker) mapInstance.removeLayer(l); });
+  }
+
+  data.donors.forEach(dn=>{
+    const color = dn.is_available ? '#E63946' : '#555';
+    const icon = L.divIcon({
+      className:'',
+      html:`<div style="width:28px;height:28px;border-radius:50%;background:${color};border:2px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;font-family:'Poppins',sans-serif;box-shadow:0 0 8px ${color}88">${dn.blood_group}</div>`,
+      iconSize:[28,28], iconAnchor:[14,14], popupAnchor:[0,-16]
+    });
+
+    const alreadySent = sentRequests.has(dn.user_id);
+    const btnHtml = alreadySent
+      ? `<span class="pop-sent">✓ Request Sent</span>`
+      : `<button class="pop-req" id="preq-${dn.user_id}" onclick="sendMapRequest(${dn.user_id},'${dn.blood_group}',this)">🩸 Request Blood</button>`;
+
+    const popup = L.popup({maxWidth:200}).setContent(`
+      <div class="pop-bg">${dn.blood_group}</div>
+      <div class="pop-city">📍 ${dn.city||'Unknown area'}</div>
+      <div style="font-size:12px;margin-bottom:4px">${dn.is_available?'<span style="color:#4ade80">● Available</span>':'<span style="color:#888">○ Unavailable</span>'}</div>
+      <div id="preq-wrap-${dn.user_id}">${btnHtml}</div>
+    `);
+
+    L.marker([dn.lat, dn.lon], {icon}).addTo(mapInstance).bindPopup(popup);
+  });
+
+  // Fit map to markers if any
+  if(data.donors.length > 0){
+    const latlngs = data.donors.map(d=>[d.lat,d.lon]);
+    mapInstance.fitBounds(latlngs, {padding:[40,40], maxZoom:12});
+  }
+}
+
+loadStats(); loadDonorCard(); loadMap();
+</script>
+</body>
+</html>
